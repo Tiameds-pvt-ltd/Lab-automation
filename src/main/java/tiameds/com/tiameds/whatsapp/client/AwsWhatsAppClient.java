@@ -14,6 +14,7 @@ import software.amazon.awssdk.auth.credentials.DefaultCredentialsProvider;
 import software.amazon.awssdk.auth.credentials.StaticCredentialsProvider;
 import software.amazon.awssdk.auth.signer.Aws4Signer;
 import software.amazon.awssdk.auth.signer.params.Aws4SignerParams;
+import software.amazon.awssdk.core.exception.SdkServiceException;
 import software.amazon.awssdk.core.sync.RequestBody;
 import software.amazon.awssdk.http.SdkHttpFullRequest;
 import software.amazon.awssdk.http.SdkHttpMethod;
@@ -32,6 +33,7 @@ import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.Base64;
 import java.util.Set;
+import java.util.function.Supplier;
 
 /**
  * Thin client for AWS End User Messaging Social (WhatsApp) + the S3 upload of the report PDF.
@@ -49,6 +51,9 @@ public class AwsWhatsAppClient {
     private static final String SIGNING_NAME = "social-messaging";
     // headers java.net.http sets itself and refuses to take from the caller
     private static final Set<String> RESTRICTED_HEADERS = Set.of("host", "content-length", "connection", "expect", "upgrade");
+    // transient-failure retries: up to 3 attempts in total, with a short backoff between them
+    private static final int MAX_ATTEMPTS = 3;
+    private static final long[] RETRY_BACKOFF_MS = {400L, 1200L};
 
     private final WhatsAppProperties props;
     private final ObjectMapper objectMapper;
@@ -70,16 +75,24 @@ public class AwsWhatsAppClient {
 
     /** Uploads the report PDF to the (private) WhatsApp bucket. Returns nothing; the caller keeps the key. */
     public void uploadPdf(String key, byte[] pdf) {
-        try {
-            s3().putObject(PutObjectRequest.builder()
-                            .bucket(props.getS3Bucket())
-                            .key(key)
-                            .contentType("application/pdf")
-                            .build(),
-                    RequestBody.fromBytes(pdf));
-        } catch (RuntimeException e) {
-            throw new WhatsAppApiException("S3 upload failed: " + e.getClass().getSimpleName(), e);
-        }
+        withRetry("S3 upload", () -> {
+            try {
+                s3().putObject(PutObjectRequest.builder()
+                                .bucket(props.getS3Bucket())
+                                .key(key)
+                                .contentType("application/pdf")
+                                .build(),
+                        RequestBody.fromBytes(pdf));
+                return null;
+            } catch (SdkServiceException e) {
+                // S3 answered: retry only on 5xx / throttling (decided from the status by the exception)
+                throw new WhatsAppApiException("S3 upload failed: " + e.getClass().getSimpleName()
+                        + " (HTTP " + e.statusCode() + ")", e.statusCode(), e);
+            } catch (RuntimeException e) {
+                // no answer (network error / timeout): retried only if it looks like one
+                throw new WhatsAppApiException("S3 upload failed: " + e.getClass().getSimpleName(), e);
+            }
+        });
     }
 
     /** Hands the S3 object to WhatsApp and returns the media id to use in the template header. */
@@ -102,11 +115,12 @@ public class AwsWhatsAppClient {
      * Sends the approved document-header template. Template layout (must match the template approved in Meta):
      * header = document, body = {{1}} patient name, {{2}} visit/report reference, {{3}} lab name.
      *
+     * @param templateName the approved template to use (report template, or the bill template for bills)
      * @param toE164 recipient in E.164 format, e.g. +919876543210
      * @return WhatsApp message id
      */
-    public String sendReportTemplate(String toE164, String patientName, String reportRef, String labName,
-                                     String mediaId, String fileName) {
+    public String sendReportTemplate(String templateName, String toE164, String patientName, String reportRef,
+                                     String labName, String mediaId, String fileName) {
         ObjectNode message = objectMapper.createObjectNode();
         message.put("messaging_product", "whatsapp");
         message.put("recipient_type", "individual");
@@ -114,7 +128,7 @@ public class AwsWhatsAppClient {
         message.put("type", "template");
 
         ObjectNode template = message.putObject("template");
-        template.put("name", props.getTemplateName());
+        template.put("name", templateName);
         template.putObject("language").put("code", props.getTemplateLanguage());
         ArrayNode components = template.putArray("components");
 
@@ -155,7 +169,37 @@ public class AwsWhatsAppClient {
         return v.length() > 100 ? v.substring(0, 100) : v;
     }
 
+    /**
+     * Runs {@code call}, retrying transient failures (5xx, throttling, timeouts / network errors) with a short
+     * backoff. Anything else (4xx, bad template, bad phone number, ...) fails immediately.
+     */
+    private <T> T withRetry(String operation, Supplier<T> call) {
+        for (int attempt = 1; ; attempt++) {
+            try {
+                return call.get();
+            } catch (WhatsAppApiException e) {
+                if (!e.isRetryable() || attempt >= MAX_ATTEMPTS) {
+                    throw e;
+                }
+                long delay = RETRY_BACKOFF_MS[attempt - 1];
+                log.warn("{} failed (attempt {}/{}): {} - retrying in {} ms",
+                        operation, attempt, MAX_ATTEMPTS, e.getMessage(), delay);
+                try {
+                    Thread.sleep(delay);
+                } catch (InterruptedException ie) {
+                    Thread.currentThread().interrupt();
+                    throw e;
+                }
+            }
+        }
+    }
+
+    /** Signs and posts; each retry is signed afresh so the SigV4 timestamp never goes stale. */
     private JsonNode signedPost(String path, String jsonBody) {
+        return withRetry("WhatsApp API " + path, () -> signedPostOnce(path, jsonBody));
+    }
+
+    private JsonNode signedPostOnce(String path, String jsonBody) {
         String region = props.getRegion();
         URI uri = URI.create("https://social-messaging." + region + ".amazonaws.com" + path);
         byte[] payload = jsonBody.getBytes(StandardCharsets.UTF_8);

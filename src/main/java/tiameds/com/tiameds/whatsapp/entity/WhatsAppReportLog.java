@@ -38,6 +38,14 @@ public class WhatsAppReportLog {
     @Column(name = "template_name", nullable = false, length = 100)
     private String templateName;
 
+    /** Identifies the document: "bill", "report:<id>" or "sha256:<hex>". Null on rows older than V71. */
+    @Column(name = "document_key", length = 128)
+    private String documentKey;
+
+    /** The file name the patient saw on WhatsApp. */
+    @Column(name = "file_name", length = 255)
+    private String fileName;
+
     @Column(name = "s3_key", length = 512)
     private String s3Key;
 

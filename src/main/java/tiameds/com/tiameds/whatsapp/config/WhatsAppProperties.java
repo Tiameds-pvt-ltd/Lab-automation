@@ -24,6 +24,7 @@ public class WhatsAppProperties {
     private final String accessKey;
     private final String secretKey;
     private final long maxPdfBytes;
+    private final String billTemplateName;
 
     public WhatsAppProperties(
             @Value("${whatsapp.enabled:${WHATSAPP_ENABLED:false}}") boolean enabled,
@@ -41,7 +42,11 @@ public class WhatsAppProperties {
             @Value("${whatsapp.default-country-code:${WHATSAPP_DEFAULT_COUNTRY_CODE:91}}") String defaultCountryCode,
             @Value("${whatsapp.access-key:${AWS_ACCESS_KEY:}}") String accessKey,
             @Value("${whatsapp.secret-key:${AWS_SECRET_KEY:}}") String secretKey,
-            @Value("${whatsapp.max-pdf-bytes:${WHATSAPP_MAX_PDF_BYTES:10485760}}") long maxPdfBytes
+            @Value("${whatsapp.max-pdf-bytes:${WHATSAPP_MAX_PDF_BYTES:10485760}}") long maxPdfBytes,
+            // Optional template for bills (type=bill). Must be approved in Meta first, with the same layout as the
+            // report template (document header; body {{1}} patient, {{2}} reference, {{3}} lab). Blank = bills
+            // use the report template.
+            @Value("${whatsapp.bill-template-name:${WHATSAPP_BILL_TEMPLATE_NAME:}}") String billTemplateName
     ) {
         this.enabled = enabled;
         this.phoneNumberId = phoneNumberId == null ? "" : phoneNumberId.trim();
@@ -56,6 +61,12 @@ public class WhatsAppProperties {
         this.accessKey = accessKey == null ? "" : accessKey.trim();
         this.secretKey = secretKey == null ? "" : secretKey.trim();
         this.maxPdfBytes = maxPdfBytes;
+        this.billTemplateName = billTemplateName == null ? "" : billTemplateName.trim();
+    }
+
+    /** Template for a bill when one is configured, otherwise the report template. */
+    public String templateFor(boolean bill) {
+        return bill && !billTemplateName.isEmpty() ? billTemplateName : templateName;
     }
 
     /** True only when the feature is switched on AND every required setting is present. */
@@ -75,4 +86,5 @@ public class WhatsAppProperties {
     public String getAccessKey() { return accessKey; }
     public String getSecretKey() { return secretKey; }
     public long getMaxPdfBytes() { return maxPdfBytes; }
+    public String getBillTemplateName() { return billTemplateName; }
 }

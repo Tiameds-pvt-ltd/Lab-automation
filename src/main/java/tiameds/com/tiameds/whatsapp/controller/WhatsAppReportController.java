@@ -32,8 +32,11 @@ import java.util.Set;
 @Tag(name = "WhatsApp Report", description = "Send a visit's lab report PDF to the patient on WhatsApp")
 public class WhatsAppReportController {
 
-    // same roles that may generate reports (see SpringSecurityConfig: /lab/*/report/**, complete-visit)
-    private static final Set<String> ALLOWED_ROLES = Set.of("ROLE_ADMIN", "ROLE_TECHNICIAN", "ROLE_SUPERADMIN");
+    // Roles that may send documents. DESKROLE is included: the desk takes payments and registers visits, so it
+    // sends the bills. SpringSecurityConfig has no matcher for this path (it falls to anyRequest().authenticated()),
+    // so this check is the only role gate.
+    private static final Set<String> ALLOWED_ROLES =
+            Set.of("ROLE_ADMIN", "ROLE_TECHNICIAN", "ROLE_SUPERADMIN", "ROLE_DESKROLE");
 
     private final WhatsAppReportService service;
     private final LabAccessableFilter labAccessableFilter;
@@ -48,20 +51,28 @@ public class WhatsAppReportController {
     }
 
     @Auditable(module = "Lab", action = "SEND_WHATSAPP_REPORT")
-    @Operation(summary = "Send the visit's lab report PDF(s) to the patient on WhatsApp",
+    @Operation(summary = "Send the visit's lab report / bill PDF(s) to the patient on WhatsApp",
             description = "Repeat the multipart part `file` to send several PDFs at once (max 10, each its own message). "
-                    + "One file returns a single result object (as before); several files return a list of results.")
+                    + "Optional `type` = report (default) | bill picks the template. Optional `documentKey` (once per file, "
+                    + "same order; e.g. `bill`, `report:42`) identifies the document for the duplicate guard; when omitted "
+                    + "a single bill is keyed `bill` and anything else by a hash of the PDF. Only a repeat of the same "
+                    + "document within a minute is rejected (429). "
+                    + "One file returns a single result object; several files return a list of results, each with its "
+                    + "own status and errorMessage.")
     @PostMapping(value = "/{labId}/visits/{visitId}/whatsapp-report", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public ResponseEntity<?> sendReport(@PathVariable Long labId,
                                         @PathVariable Long visitId,
-                                        @RequestPart("file") List<MultipartFile> files) {
+                                        @RequestPart("file") List<MultipartFile> files,
+                                        @RequestParam(value = "type", required = false) String type,
+                                        @RequestParam(value = "documentKey", required = false) List<String> documentKeys) {
         ResponseEntity<?> denied = checkAccess(labId);
         if (denied != null) {
             return denied;
         }
         try {
             User user = getAuthenticatedUser().orElseThrow();
-            List<WhatsAppReportLog> entries = service.sendVisitReports(labId, visitId, files, user);
+            List<WhatsAppReportLog> entries = service.sendVisitReports(labId, visitId, files, user,
+                    WhatsAppReportService.DocumentType.parse(type), documentKeys);
             List<WhatsAppReportResponse> rows = entries.stream().map(WhatsAppReportResponse::from).toList();
             long failed = entries.stream().filter(e -> e.getStatus() == WhatsAppSendStatus.FAILED).count();
 
