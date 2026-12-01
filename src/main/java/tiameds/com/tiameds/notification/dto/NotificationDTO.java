@@ -10,6 +10,9 @@ import tiameds.com.tiameds.notification.entity.Notification;
 import tiameds.com.tiameds.notification.entity.NotificationType;
 
 import java.time.LocalDateTime;
+import java.time.OffsetDateTime;
+import java.time.ZoneId;
+import java.time.ZoneOffset;
 import java.util.List;
 
 @Getter
@@ -17,6 +20,7 @@ import java.util.List;
 @JsonInclude(JsonInclude.Include.NON_NULL)
 public class NotificationDTO {
     private static final ObjectMapper MAPPER = new ObjectMapper();
+    private static final ZoneId IST_ZONE = ZoneId.of("Asia/Kolkata");
 
     private Long id;
     private Long labId;
@@ -33,10 +37,11 @@ public class NotificationDTO {
     private String requestedByUsername;
     private Long reviewedByUserId;
     private String reviewedByUsername;
-    private LocalDateTime reviewedAt;
+    // Serialized with an explicit offset, e.g. "2026-12-01T16:00:00+05:30", so browsers never guess the zone
+    private OffsetDateTime reviewedAt;
     private String rejectionReason;
     private String approvalReason;
-    private LocalDateTime createdAt;
+    private OffsetDateTime createdAt;
 
     // Only filled for REPORT_UPDATED / VISIT_SAMPLE_CHANGED (read back from the stored details)
     private String labName;
@@ -60,6 +65,16 @@ public class NotificationDTO {
     private CatalogChangePayload proposedChange;
     private Object currentValue;
 
+    /**
+     * The entity stores LocalDateTime values written in UTC (the JVM default zone is forced to UTC in
+     * {@code TiamedsApplication}). Re-express that instant in IST with an explicit offset.
+     */
+    static OffsetDateTime toIst(LocalDateTime utcDateTime) {
+        return utcDateTime == null
+                ? null
+                : utcDateTime.atZone(ZoneOffset.UTC).withZoneSameInstant(IST_ZONE).toOffsetDateTime();
+    }
+
     public static NotificationDTO from(Notification n) {
         NotificationDTO dto = new NotificationDTO();
         dto.id = n.getId();
@@ -77,10 +92,10 @@ public class NotificationDTO {
         dto.requestedByUsername = n.getRequestedByUsername();
         dto.reviewedByUserId = n.getReviewedByUserId();
         dto.reviewedByUsername = n.getReviewedByUsername();
-        dto.reviewedAt = n.getReviewedAt();
+        dto.reviewedAt = toIst(n.getReviewedAt());
         dto.rejectionReason = n.getRejectionReason();
         dto.approvalReason = n.getReviewRemark();
-        dto.createdAt = n.getCreatedAt();
+        dto.createdAt = toIst(n.getCreatedAt());
         if ((n.getType() == NotificationType.REPORT_UPDATED || n.getType() == NotificationType.VISIT_SAMPLE_CHANGED
                 || n.getType() == NotificationType.DISCOUNT_APPLIED)
                 && n.getPayloadJson() != null) {
