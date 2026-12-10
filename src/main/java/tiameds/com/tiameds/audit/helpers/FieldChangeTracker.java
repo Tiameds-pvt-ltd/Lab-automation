@@ -56,6 +56,7 @@ public class FieldChangeTracker {
         }
 
         // Compare each field
+        compareField(changes, "title", oldPatient.getTitle(), newPatient.getTitle());
         compareField(changes, "firstName", oldPatient.getFirstName(), newPatient.getFirstName());
         compareField(changes, "lastName", oldPatient.getLastName(), newPatient.getLastName());
         compareField(changes, "email", oldPatient.getEmail(), newPatient.getEmail());

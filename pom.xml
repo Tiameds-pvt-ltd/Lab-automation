@@ -165,6 +165,20 @@
                 <artifactId>flyway-database-postgresql</artifactId>
             </dependency>
 
+            <!-- QR / barcode generation -->
+            <dependency>
+                <groupId>com.google.zxing</groupId>
+                <artifactId>core</artifactId>
+                <version>3.5.3</version>
+            </dependency>
+            <!-- Required only if you write the generated image to a file/stream
+                 (MatrixToImageWriter lives in javase) -->
+            <dependency>
+                <groupId>com.google.zxing</groupId>
+                <artifactId>javase</artifactId>
+                <version>3.5.3</version>
+            </dependency>
+
 
         </dependencies>
 

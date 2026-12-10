@@ -39,6 +39,8 @@ public class PatientService {
     private final SequenceGeneratorService sequenceGeneratorService;
     private final ApplicationEventPublisher eventPublisher;
 
+    private static final Set<String> ALLOWED_PATIENT_TITLES = Set.of("Mr.", "Mrs.", "Ms.", "M/S", "Kumari", "Baby of");
+
     public PatientService(LabRepository labRepository,
                           TestRepository testRepository,
                           HealthPackageRepository healthPackageRepository,
@@ -124,6 +126,7 @@ public class PatientService {
     @Transactional(rollbackOn = Exception.class)
     public PatientDTO savePatientWithDetails(Lab lab, PatientDTO patientDTO, String currentUser) {
         try {
+            normalizeAndValidateTitle(patientDTO);
             Optional<PatientEntity> existingPatient = findByPhoneAndFullNameAndLabsId(
                     patientDTO.getPhone(),
                     patientDTO.getFirstName(),
@@ -177,6 +180,8 @@ public class PatientService {
 
     @Transactional(rollbackOn = Exception.class)
     public PatientDTO addVisitAndBillingToExistingPatient(Lab lab, PatientDTO patientDTO, PatientEntity existingPatient, String currentUser) {
+        normalizeAndValidateTitle(patientDTO);
+        if (patientDTO.getTitle() != null) existingPatient.setTitle(patientDTO.getTitle());
         if (patientDTO.getEmail() != null) existingPatient.setEmail(patientDTO.getEmail());
         VisitEntity visit = null;
         if (patientDTO.getVisit() != null) {
@@ -199,6 +204,7 @@ public class PatientService {
     private PatientDTO convertToPatientDTO(PatientEntity patient) {
         PatientDTO patientDTO = new PatientDTO();
         patientDTO.setId(patient.getPatientId());
+        patientDTO.setTitle(patient.getTitle());
         patientDTO.setFirstName(patient.getFirstName());
         patientDTO.setLastName(patient.getLastName());
         patientDTO.setEmail(patient.getEmail());
@@ -217,6 +223,8 @@ public class PatientService {
     }
 
     private void updatePatientEntityFromDTO(PatientEntity entity, PatientDTO dto, String currentUser) {
+        normalizeAndValidateTitle(dto);
+        entity.setTitle(dto.getTitle());
         entity.setFirstName(dto.getFirstName());
         entity.setLastName(dto.getLastName());
         entity.setEmail(dto.getEmail());
@@ -229,6 +237,18 @@ public class PatientService {
         entity.setDateOfBirth(dto.getDateOfBirth());
         entity.setAge(dto.getAge());
         entity.setCreatedBy(currentUser);
+    }
+
+    private void normalizeAndValidateTitle(PatientDTO dto) {
+        if (dto.getTitle() == null || dto.getTitle().trim().isEmpty()) {
+            dto.setTitle(null);
+            return;
+        }
+        String title = dto.getTitle().trim();
+        if (!ALLOWED_PATIENT_TITLES.contains(title)) {
+            throw new IllegalArgumentException("Invalid patient title. Allowed values: Mr., Mrs., Ms., M/S, Kumari, Baby of");
+        }
+        dto.setTitle(title);
     }
 
     private PatientEntity mapPatientDTOToEntity(PatientDTO dto, String currentUser) {

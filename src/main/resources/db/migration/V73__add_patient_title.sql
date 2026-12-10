@@ -1,0 +1,2 @@
+ALTER TABLE patients
+    ADD COLUMN IF NOT EXISTS title VARCHAR(20);

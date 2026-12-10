@@ -1041,6 +1041,13 @@ public class UpdatePatientService {
     }
 
     private void updateBasicPatientInfo(PatientEntity existingPatient, PatientDTO patientDTO, String username) {
+        if (patientDTO.getTitle() != null) {
+            String title = patientDTO.getTitle().trim();
+            if (!Set.of("Mr.", "Mrs.", "Ms.", "M/S", "Kumari", "Baby of").contains(title)) {
+                throw new IllegalArgumentException("Invalid patient title. Allowed values: Mr., Mrs., Ms., M/S, Kumari, Baby of");
+            }
+            existingPatient.setTitle(title);
+        }
         if (patientDTO.getFirstName() != null) {
             existingPatient.setFirstName(patientDTO.getFirstName());
         }

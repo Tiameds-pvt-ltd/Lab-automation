@@ -38,6 +38,7 @@ public class PatientChangeDescriber {
 
     public List<Change> describe(PatientDTO current, PatientDTO proposed) {
         List<Change> out = new ArrayList<>();
+        text(out, "title", "Title", current.getTitle(), proposed.getTitle());
         text(out, "firstName", "First name", current.getFirstName(), proposed.getFirstName());
         text(out, "lastName", "Last name", current.getLastName(), proposed.getLastName());
         text(out, "email", "Email", current.getEmail(), proposed.getEmail());

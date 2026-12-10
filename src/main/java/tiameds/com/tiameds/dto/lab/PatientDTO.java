@@ -8,6 +8,7 @@ import tiameds.com.tiameds.entity.VisitEntity;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.Comparator;
+import com.fasterxml.jackson.annotation.JsonAlias;
 
 @Getter
 @Setter
@@ -15,6 +16,8 @@ import java.util.Comparator;
 @NoArgsConstructor
 public class PatientDTO {
     private Long id;
+    @JsonAlias({"salutation", "prefix"})
+    private String title;
     private String firstName;
     private String lastName;
     private String email;
@@ -35,6 +38,7 @@ public class PatientDTO {
 
     public PatientDTO(PatientEntity patient) {
         this.id = patient.getPatientId();
+        this.title = patient.getTitle();
         this.firstName = patient.getFirstName();
         this.lastName = patient.getLastName();
         this.email = patient.getEmail();

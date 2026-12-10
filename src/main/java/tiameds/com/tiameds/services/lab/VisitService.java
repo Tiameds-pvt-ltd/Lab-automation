@@ -161,6 +161,7 @@ public class VisitService {
         // Map patient details
         PatientDTO patientDTO = new PatientDTO();
         patientDTO.setId(visitEntity.getPatient().getPatientId());
+        patientDTO.setTitle(visitEntity.getPatient().getTitle());
         patientDTO.setFirstName(visitEntity.getPatient().getFirstName());
 //        patientDTO.setLastName(visitEntity.getPatient().getLastName());
 //        patientDTO.setEmail(visitEntity.getPatient().getEmail());

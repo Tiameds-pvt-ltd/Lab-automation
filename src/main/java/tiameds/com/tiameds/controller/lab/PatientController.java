@@ -272,6 +272,15 @@ public class PatientController {
     }
 
 
+    @GetMapping("/{labId}/patient-titles")
+    public ResponseEntity<?> getPatientTitles(@PathVariable Long labId) {
+        return ApiResponseHelper.successResponseWithDataAndMessage(
+                "Patient titles retrieved successfully",
+                HttpStatus.OK,
+                List.of("Mr.", "Mrs.", "Ms.", "M/S", "Kumari", "Baby of")
+        );
+    }
+
     @Auditable(module = "Lab")
     @PostMapping("/{labId}/add-patient")
     public ResponseEntity<?> addPatient(@PathVariable Long labId,

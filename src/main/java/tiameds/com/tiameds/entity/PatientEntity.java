@@ -28,6 +28,9 @@ public class PatientEntity {
     @Column(name = "patient_id")
     private Long patientId;
 
+    @Column(name = "title", length = 20)
+    private String title;
+
     @Column(name = "first_name")
     private String firstName;
 
