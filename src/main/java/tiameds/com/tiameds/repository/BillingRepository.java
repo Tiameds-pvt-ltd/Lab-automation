@@ -107,8 +107,8 @@ public interface BillingRepository extends JpaRepository<BillingEntity, Long> {
             ") pkg_agg ON pkg_agg.lab_id = l.lab_id " +
             "WHERE l.created_by = :createdById " +
             "ORDER BY revenue DESC " +
-            "LIMIT 8", nativeQuery = true)
-    List<RevenueByLabProjection> getRevenueByLab(@Param("createdById") Long createdById, @Param("startDate") Instant startDate, @Param("endDate") Instant endDate);
+            "LIMIT :limit", nativeQuery = true)
+    List<RevenueByLabProjection> getRevenueByLab(@Param("createdById") Long createdById, @Param("startDate") Instant startDate, @Param("endDate") Instant endDate, @Param("limit") int limit);
 
     @Query(value = "SELECT l.name AS labName, " +
             "COALESCE(bill_agg.revenue, 0) AS revenue, " +
@@ -136,8 +136,8 @@ public interface BillingRepository extends JpaRepository<BillingEntity, Long> {
             ") pkg_agg ON pkg_agg.lab_id = l.lab_id " +
             "WHERE l.created_by = :createdById " +
             "ORDER BY revenue DESC " +
-            "LIMIT 8", nativeQuery = true)
-    List<RevenueByLabProjection> getRevenueByLabAllTime(@Param("createdById") Long createdById);
+            "LIMIT :limit", nativeQuery = true)
+    List<RevenueByLabProjection> getRevenueByLabAllTime(@Param("createdById") Long createdById, @Param("limit") int limit);
 
     @Query(value = "SELECT l.name AS labName, " +
             "COALESCE(bill_agg.revenue, 0) AS revenue, " +

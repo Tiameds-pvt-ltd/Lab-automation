@@ -132,7 +132,7 @@ public class SuperAdminDashboardController {
                 ? CompletableFuture.supplyAsync(() -> buildRevenueTrend(userId, startDate, endDate, labId), DASHBOARD_EXECUTOR)
                 : null;
         CompletableFuture<List<?>> revenueByLabFuture = CompletableFuture.supplyAsync(
-                () -> buildRevenueByLab(userId, startDate, endDate, hasDates, labId), DASHBOARD_EXECUTOR);
+                () -> buildRevenueByLab(userId, startDate, endDate, hasDates, labId, DASHBOARD_REVENUE_BY_LAB_LIMIT), DASHBOARD_EXECUTOR);
         CompletableFuture<List<Map<String, Object>>> labPerformanceFuture = CompletableFuture.supplyAsync(
                 () -> buildLabPerformance(userId, startDate, endDate, hasDates, limit, labId, sharedLabRollup), DASHBOARD_EXECUTOR);
         CompletableFuture<List<DoctorRepository.TopReferringDoctorProjection>> topDoctorsFuture = CompletableFuture.supplyAsync(
@@ -381,7 +381,8 @@ public class SuperAdminDashboardController {
             @RequestHeader("Authorization") String token,
             @RequestParam(required = false) LocalDate startDate,
             @RequestParam(required = false) LocalDate endDate,
-            @RequestParam(required = false) Long labId) {
+            @RequestParam(required = false) Long labId,
+            @RequestParam(required = false) Integer limit) {
 
         Optional<User> userOptional = userAuthService.authenticateUser(token);
         if (userOptional.isEmpty()) {
@@ -391,7 +392,9 @@ public class SuperAdminDashboardController {
         Long userId = currentUser.getId();
         boolean hasDates = startDate != null && endDate != null;
 
-        List<?> result = buildRevenueByLab(userId, startDate, endDate, hasDates, labId);
+        // No limit supplied (or <= 0) => return all labs of this super admin.
+        int effectiveLimit = (limit != null && limit > 0) ? limit : Integer.MAX_VALUE;
+        List<?> result = buildRevenueByLab(userId, startDate, endDate, hasDates, labId, effectiveLimit);
         return ApiResponseHelper.successResponse("Revenue by lab retrieved successfully", result);
     }
 
@@ -817,8 +820,11 @@ public class SuperAdminDashboardController {
         return result;
     }
 
+    /** Cap used by the combined /all dashboard call (unchanged top-8 behaviour). */
+    private static final int DASHBOARD_REVENUE_BY_LAB_LIMIT = 8;
+
     private List<?> buildRevenueByLab(Long userId,
-                                      LocalDate startDate, LocalDate endDate, boolean hasDates, Long labId) {
+                                      LocalDate startDate, LocalDate endDate, boolean hasDates, Long labId, int limit) {
         if (labId != null) {
             Optional<BillingRepository.RevenueByLabProjection> opt;
             if (hasDates) {
@@ -829,9 +835,9 @@ public class SuperAdminDashboardController {
             return opt.map(Collections::singletonList).orElse(Collections.emptyList());
         }
         if (hasDates) {
-            return billingRepository.getRevenueByLab(userId, toInstantStart(startDate), toInstantEnd(endDate));
+            return billingRepository.getRevenueByLab(userId, toInstantStart(startDate), toInstantEnd(endDate), limit);
         }
-        return billingRepository.getRevenueByLabAllTime(userId);
+        return billingRepository.getRevenueByLabAllTime(userId, limit);
     }
 
     /**
