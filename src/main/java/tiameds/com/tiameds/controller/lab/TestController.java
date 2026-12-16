@@ -193,6 +193,8 @@ public class TestController {
             test.setCategory(testDTO.getCategory());
             test.setName(testDTO.getName());
             test.setPrice(testDTO.getPrice());
+            test.setTestNameAbbr(normalizeOptional(testDTO.getTestNameAbbr()));
+            test.setTurnAroundTime(normalizeOptional(testDTO.getTurnAroundTime()));
 
             // Add the test to the lab and maintain the bidirectional relationship
             lab.addTest(test);
@@ -263,6 +265,8 @@ public class TestController {
             test.setCategory(testDTO.getCategory());
             test.setName(testDTO.getName());
             test.setPrice(testDTO.getPrice());
+            test.setTestNameAbbr(normalizeOptional(testDTO.getTestNameAbbr()));
+            test.setTurnAroundTime(normalizeOptional(testDTO.getTurnAroundTime()));
 
             // Persist the updated Test entity
             testRepository.save(test);
@@ -330,7 +334,9 @@ public class TestController {
                     test.getName(),
                     test.getPrice(),
                     test.getCreatedAt(),
-                    test.getUpdatedAt()
+                    test.getUpdatedAt(),
+                    test.getTestNameAbbr(),
+                    test.getTurnAroundTime()
             );
 
             return ApiResponseHelper.successResponseWithDataAndMessage("Test retrieved successfully", HttpStatus.OK, testDTO);
@@ -725,8 +731,19 @@ public class TestController {
                 test.getName(),
                 test.getPrice(),
                 test.getCreatedAt(),
-                test.getUpdatedAt()
+                test.getUpdatedAt(),
+                test.getTestNameAbbr(),
+                test.getTurnAroundTime()
         );
+    }
+
+    // Optional text fields: blank means "not set"
+    private String normalizeOptional(String value) {
+        if (value == null) {
+            return null;
+        }
+        String trimmed = value.trim();
+        return trimmed.isEmpty() ? null : trimmed;
     }
 
     private String resolveChangeReason(TestDTO oldTest, TestDTO newTest) {

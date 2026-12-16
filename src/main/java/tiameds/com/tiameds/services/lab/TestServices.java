@@ -166,7 +166,9 @@ public class TestServices {
                         test.getName(),
                         test.getPrice(),
                         test.getCreatedAt(),
-                        test.getUpdatedAt()
+                        test.getUpdatedAt(),
+                        test.getTestNameAbbr(),
+                        test.getTurnAroundTime()
                 ))
                 .toList();
     }
@@ -214,7 +216,9 @@ public class TestServices {
                         test.getName(),
                         test.getPrice(),
                         test.getCreatedAt(),
-                        test.getUpdatedAt()
+                        test.getUpdatedAt(),
+                        test.getTestNameAbbr(),
+                        test.getTurnAroundTime()
                 ))
                 .toList();
 
@@ -277,7 +281,9 @@ public class TestServices {
                         test.getName(),
                         test.getPrice(),
                         test.getCreatedAt(),
-                        test.getUpdatedAt()
+                        test.getUpdatedAt(),
+                        test.getTestNameAbbr(),
+                        test.getTurnAroundTime()
                 ))
                 .toList();
 

@@ -58,6 +58,8 @@ public class TestChangeApplier {
         test.setCategory(dto.getCategory());
         test.setName(dto.getName());
         test.setPrice(dto.getPrice());
+        test.setTestNameAbbr(normalizeOptional(dto.getTestNameAbbr()));
+        test.setTurnAroundTime(normalizeOptional(dto.getTurnAroundTime()));
         lab.addTest(test);
         labRepository.saveAndFlush(lab);
         return new Result(null, toDto(test));
@@ -69,6 +71,8 @@ public class TestChangeApplier {
         test.setCategory(dto.getCategory());
         test.setName(dto.getName());
         test.setPrice(dto.getPrice());
+        test.setTestNameAbbr(normalizeOptional(dto.getTestNameAbbr()));
+        test.setTurnAroundTime(normalizeOptional(dto.getTurnAroundTime()));
         testRepository.save(test);
         return new Result(before, toDto(test));
     }
@@ -105,6 +109,15 @@ public class TestChangeApplier {
 
     public TestDTO toDto(Test test) {
         return new TestDTO(test.getId(), test.getTestCode(), test.getCategory(), test.getName(),
-                test.getPrice(), test.getCreatedAt(), test.getUpdatedAt());
+                test.getPrice(), test.getCreatedAt(), test.getUpdatedAt(),
+                test.getTestNameAbbr(), test.getTurnAroundTime());
+    }
+
+    private String normalizeOptional(String value) {
+        if (value == null) {
+            return null;
+        }
+        String trimmed = value.trim();
+        return trimmed.isEmpty() ? null : trimmed;
     }
 }

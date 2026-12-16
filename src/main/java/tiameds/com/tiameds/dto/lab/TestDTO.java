@@ -21,5 +21,8 @@ public class TestDTO {
     private BigDecimal price;
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
+    // Optional fields
+    private String testNameAbbr;
+    private String turnAroundTime;
     // Reference to the associated Lab's ID (optional if you only need basic info)
 }

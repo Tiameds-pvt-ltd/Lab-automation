@@ -64,6 +64,12 @@ public class Test {
     @Column(name = "is_active", nullable = false)
     private boolean active = true;
 
+    @Column(name = "test_name_abbr", length = 50)
+    private String testNameAbbr;
+
+    @Column(name = "turn_around_time", length = 100)
+    private String turnAroundTime;
+
     public Object getTestName() {
         return this.name;
     }
