@@ -106,7 +106,7 @@ public class FieldChangeTracker {
         compareField(changes, "name", oldTest.getName(), newTest.getName());
         compareBigDecimalField(changes, "price", oldTest.getPrice(), newTest.getPrice());
         compareField(changes, "testNameAbbr", oldTest.getTestNameAbbr(), newTest.getTestNameAbbr());
-        compareField(changes, "turnAroundTime", oldTest.getTurnAroundTime(), newTest.getTurnAroundTime());
+        compareField(changes, "turnAroundSeconds", oldTest.getTurnAroundSeconds(), newTest.getTurnAroundSeconds());
 
         return changes;
     }

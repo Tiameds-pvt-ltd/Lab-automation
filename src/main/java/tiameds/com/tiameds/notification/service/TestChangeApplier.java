@@ -9,6 +9,7 @@ import tiameds.com.tiameds.entity.Test;
 import tiameds.com.tiameds.repository.LabRepository;
 import tiameds.com.tiameds.repository.TestRepository;
 import tiameds.com.tiameds.services.lab.SequenceGeneratorService;
+import tiameds.com.tiameds.utils.TurnAroundTimeValidator;
 
 /**
  * Applies an approved test change. Mirrors what TestController does for add / update / remove (same checks, same
@@ -46,7 +47,15 @@ public class TestChangeApplier {
         return test;
     }
 
+    private void requireValidTurnAround(TestDTO dto) {
+        String error = TurnAroundTimeValidator.validate(dto.getTurnAroundSeconds());
+        if (error != null) {
+            throw new NotificationException(HttpStatus.BAD_REQUEST, error);
+        }
+    }
+
     public Result add(Lab lab, TestDTO dto) {
+        requireValidTurnAround(dto);
         for (Test existing : lab.getTests()) {
             if (existing.isActive() && existing.getName().equals(dto.getName())) {
                 throw new NotificationException(HttpStatus.CONFLICT,
@@ -59,20 +68,21 @@ public class TestChangeApplier {
         test.setName(dto.getName());
         test.setPrice(dto.getPrice());
         test.setTestNameAbbr(normalizeOptional(dto.getTestNameAbbr()));
-        test.setTurnAroundTime(dto.getTurnAroundTime());
+        test.setTurnAroundSeconds(dto.getTurnAroundSeconds());
         lab.addTest(test);
         labRepository.saveAndFlush(lab);
         return new Result(null, toDto(test));
     }
 
     public Result update(Lab lab, Long testId, TestDTO dto) {
+        requireValidTurnAround(dto);
         Test test = requireTestOfLab(lab, testId);
         TestDTO before = toDto(test);
         test.setCategory(dto.getCategory());
         test.setName(dto.getName());
         test.setPrice(dto.getPrice());
         test.setTestNameAbbr(normalizeOptional(dto.getTestNameAbbr()));
-        test.setTurnAroundTime(dto.getTurnAroundTime());
+        test.setTurnAroundSeconds(dto.getTurnAroundSeconds());
         testRepository.save(test);
         return new Result(before, toDto(test));
     }
@@ -110,7 +120,7 @@ public class TestChangeApplier {
     public TestDTO toDto(Test test) {
         return new TestDTO(test.getId(), test.getTestCode(), test.getCategory(), test.getName(),
                 test.getPrice(), test.getCreatedAt(), test.getUpdatedAt(),
-                test.getTestNameAbbr(), test.getTurnAroundTime());
+                test.getTestNameAbbr(), test.getTurnAroundSeconds());
     }
 
     private String normalizeOptional(String value) {

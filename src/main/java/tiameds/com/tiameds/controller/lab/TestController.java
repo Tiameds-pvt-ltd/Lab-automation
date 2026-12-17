@@ -26,6 +26,7 @@ import tiameds.com.tiameds.services.lab.SequenceGeneratorService;
 import tiameds.com.tiameds.services.lab.TestServices;
 import tiameds.com.tiameds.utils.ApiResponseHelper;
 import tiameds.com.tiameds.utils.LabAccessableFilter;
+import tiameds.com.tiameds.utils.TurnAroundTimeValidator;
 
 import java.time.LocalDateTime;
 import java.util.List;
@@ -175,6 +176,11 @@ public class TestController {
             }
 
 
+            String turnAroundError = TurnAroundTimeValidator.validate(testDTO.getTurnAroundSeconds());
+            if (turnAroundError != null) {
+                return ApiResponseHelper.errorResponse(turnAroundError, HttpStatus.BAD_REQUEST);
+            }
+
             // check the test is already in the  the particular lab
             Set<Test> tests = lab.getTests();
             for (Test test : tests) {
@@ -194,7 +200,7 @@ public class TestController {
             test.setName(testDTO.getName());
             test.setPrice(testDTO.getPrice());
             test.setTestNameAbbr(normalizeOptional(testDTO.getTestNameAbbr()));
-            test.setTurnAroundTime(testDTO.getTurnAroundTime());
+            test.setTurnAroundSeconds(testDTO.getTurnAroundSeconds());
 
             // Add the test to the lab and maintain the bidirectional relationship
             lab.addTest(test);
@@ -259,6 +265,11 @@ public class TestController {
                 return ApiResponseHelper.successResponseWithDataAndMessage("Test does not belong to this lab", HttpStatus.BAD_REQUEST, null);
             }
 
+            String turnAroundError = TurnAroundTimeValidator.validate(testDTO.getTurnAroundSeconds());
+            if (turnAroundError != null) {
+                return ApiResponseHelper.errorResponse(turnAroundError, HttpStatus.BAD_REQUEST);
+            }
+
             TestDTO oldTestSnapshot = getTestSnapshot(labId, testId);
 
             // Update the test entity with the new data
@@ -266,7 +277,7 @@ public class TestController {
             test.setName(testDTO.getName());
             test.setPrice(testDTO.getPrice());
             test.setTestNameAbbr(normalizeOptional(testDTO.getTestNameAbbr()));
-            test.setTurnAroundTime(testDTO.getTurnAroundTime());
+            test.setTurnAroundSeconds(testDTO.getTurnAroundSeconds());
 
             // Persist the updated Test entity
             testRepository.save(test);
@@ -336,7 +347,7 @@ public class TestController {
                     test.getCreatedAt(),
                     test.getUpdatedAt(),
                     test.getTestNameAbbr(),
-                    test.getTurnAroundTime()
+                    test.getTurnAroundSeconds()
             );
 
             return ApiResponseHelper.successResponseWithDataAndMessage("Test retrieved successfully", HttpStatus.OK, testDTO);
@@ -733,7 +744,7 @@ public class TestController {
                 test.getCreatedAt(),
                 test.getUpdatedAt(),
                 test.getTestNameAbbr(),
-                test.getTurnAroundTime()
+                test.getTurnAroundSeconds()
         );
     }
 

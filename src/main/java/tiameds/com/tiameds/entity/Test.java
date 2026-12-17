@@ -12,7 +12,6 @@ import org.hibernate.annotations.GenericGenerator;
 import org.hibernate.annotations.UpdateTimestamp;
 
 import java.math.BigDecimal;
-import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.HashSet;
 import java.util.Set;
@@ -68,8 +67,8 @@ public class Test {
     @Column(name = "test_name_abbr", length = 50)
     private String testNameAbbr;
 
-    @Column(name = "turn_around_time")
-    private LocalDate turnAroundTime;
+    @Column(name = "turn_around_seconds")
+    private Integer turnAroundSeconds;
 
     public Object getTestName() {
         return this.name;

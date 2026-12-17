@@ -168,7 +168,7 @@ public class TestServices {
                         test.getCreatedAt(),
                         test.getUpdatedAt(),
                         test.getTestNameAbbr(),
-                        test.getTurnAroundTime()
+                        test.getTurnAroundSeconds()
                 ))
                 .toList();
     }
@@ -218,7 +218,7 @@ public class TestServices {
                         test.getCreatedAt(),
                         test.getUpdatedAt(),
                         test.getTestNameAbbr(),
-                        test.getTurnAroundTime()
+                        test.getTurnAroundSeconds()
                 ))
                 .toList();
 
@@ -283,7 +283,7 @@ public class TestServices {
                         test.getCreatedAt(),
                         test.getUpdatedAt(),
                         test.getTestNameAbbr(),
-                        test.getTurnAroundTime()
+                        test.getTurnAroundSeconds()
                 ))
                 .toList();
 

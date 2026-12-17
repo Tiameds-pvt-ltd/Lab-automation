@@ -35,6 +35,7 @@ import tiameds.com.tiameds.repository.VisitRepository;
 import tiameds.com.tiameds.services.auth.UserService;
 import tiameds.com.tiameds.services.lab.UpdatePatientService;
 import tiameds.com.tiameds.utils.LabAccessableFilter;
+import tiameds.com.tiameds.utils.TurnAroundTimeValidator;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
@@ -195,6 +196,7 @@ public class NotificationService {
                 if (body == null || body.getName() == null || body.getName().isBlank()) {
                     throw new NotificationException(HttpStatus.BAD_REQUEST, "Test name is required");
                 }
+                requireValidTurnAround(body);
                 summary = "add test " + body.getName().trim()
                         + (body.getPrice() != null ? " (price " + body.getPrice().stripTrailingZeros().toPlainString() + ")" : "");
             }
@@ -202,6 +204,7 @@ public class NotificationService {
                 if (body == null) {
                     throw new NotificationException(HttpStatus.BAD_REQUEST, "Test details are required");
                 }
+                requireValidTurnAround(body);
                 current = testChangeApplier.requireTestOfLab(lab, testId);
                 summary = "update test " + current.getName() + ": " + describeTestChange(current, body);
             }
@@ -316,7 +319,20 @@ public class NotificationService {
         if (!samePrice) {
             changes.add("price " + current.getPrice() + " -> " + proposed.getPrice());
         }
+        if (!Objects.equals(current.getTestNameAbbr(), proposed.getTestNameAbbr())) {
+            changes.add("abbreviation '" + current.getTestNameAbbr() + "' -> '" + proposed.getTestNameAbbr() + "'");
+        }
+        if (!Objects.equals(current.getTurnAroundSeconds(), proposed.getTurnAroundSeconds())) {
+            changes.add("turn around seconds " + current.getTurnAroundSeconds() + " -> " + proposed.getTurnAroundSeconds());
+        }
         return changes.isEmpty() ? "no field changes" : String.join("; ", changes);
+    }
+
+    private void requireValidTurnAround(TestDTO body) {
+        String error = TurnAroundTimeValidator.validate(body.getTurnAroundSeconds());
+        if (error != null) {
+            throw new NotificationException(HttpStatus.BAD_REQUEST, error);
+        }
     }
 
     private boolean isBlank(String s) {
