@@ -34,8 +34,10 @@ public class ReportService {
     private final VisitTestResultRepository visitTestResultRepository;
     private final SequenceGeneratorService sequenceGeneratorService;
     private final ApplicationEventPublisher eventPublisher;
+    private final VisitSampleRepository visitSampleRepository;
 
-    public ReportService(ReportRepository reportRepository, VisitRepository visitRepository, TestRepository testRepository, LabRepository labRepository, VisitTestResultRepository visitTestResultRepository, SequenceGeneratorService sequenceGeneratorService, ApplicationEventPublisher eventPublisher) {
+    public ReportService(ReportRepository reportRepository, VisitRepository visitRepository, TestRepository testRepository, LabRepository labRepository, VisitTestResultRepository visitTestResultRepository, SequenceGeneratorService sequenceGeneratorService, ApplicationEventPublisher eventPublisher, VisitSampleRepository visitSampleRepository) {
+        this.visitSampleRepository = visitSampleRepository;
         this.reportRepository = reportRepository;
         this.visitRepository = visitRepository;
         this.testRepository = testRepository;
@@ -60,6 +62,24 @@ public class ReportService {
         return localDateTime.atZone(ZoneOffset.UTC)
                 .withZoneSameInstant(IST_ZONE)
                 .format(DateTimeFormatter.ISO_OFFSET_DATE_TIME);
+    }
+
+    /**
+     * Called only when a test's report status becomes Completed for the first time (never on re-saves).
+     * Stores the test's target TAT (a copy, null if the test has none) and the actual TAT in seconds
+     * (sample collected -> now; left null when the visit has no collected sample time).
+     */
+    private void recordTatOnFirstCompletion(VisitTestResult visitTestResult, Long visitId, Long testId) {
+        visitTestResult.setTargetTatSeconds(testId == null ? null
+                : testRepository.findById(testId).map(t -> t.getTurnAroundSeconds()).orElse(null));
+
+        LocalDateTime collectedAt = visitSampleRepository.findLatestCollectedAtByVisitId(visitId);
+        if (collectedAt == null) {
+            return;
+        }
+        // collectedAt is a UTC LocalDateTime (see istFromLocalDateTime), so compare against UTC "now"
+        long seconds = java.time.Duration.between(collectedAt, LocalDateTime.now(ZoneOffset.UTC)).getSeconds();
+        visitTestResult.setActualTatSeconds((int) Math.max(0L, Math.min(seconds, Integer.MAX_VALUE)));
     }
 
     private static String resolveRegisteredDateTime(VisitEntity visit) {
@@ -330,7 +350,11 @@ public class ReportService {
             existingVisitTestResult = optionalVisitTestResult.get();
             existingVisitTestResult.setIsFilled(testResultDto.getIsFilled());
             existingVisitTestResult.setUpdatedBy(String.valueOf(user.getId()));
+            boolean firstCompletion = !"Completed".equalsIgnoreCase(existingVisitTestResult.getReportStatus());
             existingVisitTestResult.setReportStatus("Completed");
+            if (firstCompletion) {
+                recordTatOnFirstCompletion(existingVisitTestResult, reportDtoList.get(0).getVisitId(), testResultDto.getTestId());
+            }
             existingVisitTestResult = visitTestResultRepository.save(existingVisitTestResult);
         } else {
             return ApiResponseHelper.errorResponse("Visit Test Result not found for the given visit and test ID", HttpStatus.NOT_FOUND);

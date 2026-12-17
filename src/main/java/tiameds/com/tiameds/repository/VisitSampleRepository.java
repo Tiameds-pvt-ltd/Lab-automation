@@ -14,6 +14,10 @@ import java.util.List;
 @Repository
 public interface VisitSampleRepository extends JpaRepository<VisitSample, Long> {
 
+    // Time the visit's samples were collected (latest one), same rule as the sampleCollectedAt shown in the UI
+    @Query("SELECT MAX(vs.createdAt) FROM VisitSample vs WHERE vs.visit.visitId = :visitId")
+    LocalDateTime findLatestCollectedAtByVisitId(@Param("visitId") Long visitId);
+
     @Query("SELECT COUNT(vs) FROM VisitSample vs JOIN vs.visit v JOIN v.labs l WHERE l.createdBy = :createdBy AND v.visitStatus = 'Pending'")
     long countPendingSamplesByLabsCreatedBy(@Param("createdBy") User createdBy);
 

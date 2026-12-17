@@ -61,4 +61,12 @@ public class VisitTestResult {
     @Column(name = "visit_test_result_code", unique = true)
     private String visitTestResultCode;
 
+    // Seconds from sample collected to report completed. Set once, when reportStatus first becomes Completed.
+    @Column(name = "actual_tat_seconds")
+    private Integer actualTatSeconds;
+
+    // Copy of the test's TAT (seconds) at the moment the report was first completed. Null = test had no TAT.
+    @Column(name = "target_tat_seconds")
+    private Integer targetTatSeconds;
+
 }
