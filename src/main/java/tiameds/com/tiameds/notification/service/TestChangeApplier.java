@@ -59,7 +59,7 @@ public class TestChangeApplier {
         test.setName(dto.getName());
         test.setPrice(dto.getPrice());
         test.setTestNameAbbr(normalizeOptional(dto.getTestNameAbbr()));
-        test.setTurnAroundTime(normalizeOptional(dto.getTurnAroundTime()));
+        test.setTurnAroundTime(dto.getTurnAroundTime());
         lab.addTest(test);
         labRepository.saveAndFlush(lab);
         return new Result(null, toDto(test));
@@ -72,7 +72,7 @@ public class TestChangeApplier {
         test.setName(dto.getName());
         test.setPrice(dto.getPrice());
         test.setTestNameAbbr(normalizeOptional(dto.getTestNameAbbr()));
-        test.setTurnAroundTime(normalizeOptional(dto.getTurnAroundTime()));
+        test.setTurnAroundTime(dto.getTurnAroundTime());
         testRepository.save(test);
         return new Result(before, toDto(test));
     }

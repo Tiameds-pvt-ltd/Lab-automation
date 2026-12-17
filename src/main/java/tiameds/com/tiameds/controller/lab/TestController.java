@@ -194,7 +194,7 @@ public class TestController {
             test.setName(testDTO.getName());
             test.setPrice(testDTO.getPrice());
             test.setTestNameAbbr(normalizeOptional(testDTO.getTestNameAbbr()));
-            test.setTurnAroundTime(normalizeOptional(testDTO.getTurnAroundTime()));
+            test.setTurnAroundTime(testDTO.getTurnAroundTime());
 
             // Add the test to the lab and maintain the bidirectional relationship
             lab.addTest(test);
@@ -266,7 +266,7 @@ public class TestController {
             test.setName(testDTO.getName());
             test.setPrice(testDTO.getPrice());
             test.setTestNameAbbr(normalizeOptional(testDTO.getTestNameAbbr()));
-            test.setTurnAroundTime(normalizeOptional(testDTO.getTurnAroundTime()));
+            test.setTurnAroundTime(testDTO.getTurnAroundTime());
 
             // Persist the updated Test entity
             testRepository.save(test);

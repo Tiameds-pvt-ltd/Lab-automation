@@ -6,6 +6,7 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 
 @Getter
@@ -23,6 +24,6 @@ public class TestDTO {
     private LocalDateTime updatedAt;
     // Optional fields
     private String testNameAbbr;
-    private String turnAroundTime;
+    private LocalDate turnAroundTime;
     // Reference to the associated Lab's ID (optional if you only need basic info)
 }
