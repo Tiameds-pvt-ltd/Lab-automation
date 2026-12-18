@@ -26,6 +26,7 @@ import tiameds.com.tiameds.repository.VisitRepository;
 import tiameds.com.tiameds.services.auth.MyUserDetails;
 import tiameds.com.tiameds.services.auth.UserService;
 import tiameds.com.tiameds.services.lab.SequenceGeneratorService;
+import tiameds.com.tiameds.services.lab.ReportService;
 import tiameds.com.tiameds.utils.ApiResponseHelper;
 import tiameds.com.tiameds.utils.LabAccessableFilter;
 import tiameds.com.tiameds.repository.LabRepository;
@@ -355,14 +356,8 @@ public class PatientVisitSample {
                                     .collect(Collectors.toList()),
                             testResults
                     );
-                    visit.getVisitSamples().stream()
-                            .map(VisitSample::getCreatedAt)
-                            .filter(Objects::nonNull)
-                            .max(Comparator.naturalOrder())
-                            .map(dt -> dt.atZone(ZoneId.systemDefault())
-                                    .withZoneSameInstant(ZoneId.of("Asia/Kolkata"))
-                                    .format(DateTimeFormatter.ISO_OFFSET_DATE_TIME))
-                            .ifPresent(visitSampleDto::setSampleCollectedAt);
+                    // same conversion as ReportService / the TAT calculation (latest sample, UTC -> IST)
+                    visitSampleDto.setSampleCollectedAt(ReportService.resolveSampleCollectedDateTime(visit));
                     visitSampleDto.setPatientRegisteredAt(
                             visit.getVisitTime() != null ? visit.getVisitTime() : visit.getCreatedAt());
                     return visitSampleDto;

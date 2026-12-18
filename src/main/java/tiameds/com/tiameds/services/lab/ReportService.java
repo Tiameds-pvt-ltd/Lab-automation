@@ -18,6 +18,7 @@ import tiameds.com.tiameds.entity.VisitTestResult;
 import tiameds.com.tiameds.repository.*;
 import tiameds.com.tiameds.utils.ApiResponseHelper;
 
+import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
@@ -54,22 +55,29 @@ public class ReportService {
         return instant.atZone(IST_ZONE).format(DateTimeFormatter.ISO_OFFSET_DATE_TIME);
     }
 
-    // VisitSample.createdAt is a LocalDateTime written by Hibernate's @CreationTimestamp,
-    // which is generated from Clock.systemUTC() internally regardless of JVM default zone —
-    // so it must be reinterpreted as UTC, not systemDefault(), before converting to IST.
+    // VisitSample.createdAt is a zoneless LocalDateTime written by Hibernate's @CreationTimestamp. The app holds it
+    // as UTC wall-clock time: TiamedsApplication.main() pins the JVM default zone to UTC before Hibernate starts
+    // (@CreationTimestamp uses the JVM default zone) and hibernate.jdbc.time_zone=UTC stores it as UTC.
+    // So it is read as UTC here, before converting to IST. This is the single place that decides that, and both
+    // sampleCollectedAt and the TAT calculation go through it.
+    private static Instant instantOfSampleTime(LocalDateTime utcDateTime) {
+        return utcDateTime.toInstant(ZoneOffset.UTC);
+    }
+
     private static String istFromLocalDateTime(LocalDateTime localDateTime) {
         if (localDateTime == null) return null;
-        return localDateTime.atZone(ZoneOffset.UTC)
-                .withZoneSameInstant(IST_ZONE)
-                .format(DateTimeFormatter.ISO_OFFSET_DATE_TIME);
+        return instantOfSampleTime(localDateTime).atZone(IST_ZONE).format(DateTimeFormatter.ISO_OFFSET_DATE_TIME);
     }
+
+    // "Now" for the TAT calculation; package-private so a test can fix it.
+    Clock clock = Clock.systemUTC();
 
     /**
      * Called only when a test's report status becomes Completed for the first time (never on re-saves).
      * Stores the test's target TAT (a copy, null if the test has none) and the actual TAT in seconds
      * (sample collected -> now; left null when the visit has no collected sample time).
      */
-    private void recordTatOnFirstCompletion(VisitTestResult visitTestResult, Long visitId, Long testId) {
+    void recordTatOnFirstCompletion(VisitTestResult visitTestResult, Long visitId, Long testId) {
         visitTestResult.setTargetTatSeconds(testId == null ? null
                 : testRepository.findById(testId).map(t -> t.getTurnAroundSeconds()).orElse(null));
 
@@ -77,8 +85,8 @@ public class ReportService {
         if (collectedAt == null) {
             return;
         }
-        // collectedAt is a UTC LocalDateTime (see istFromLocalDateTime), so compare against UTC "now"
-        long seconds = java.time.Duration.between(collectedAt, LocalDateTime.now(ZoneOffset.UTC)).getSeconds();
+        // same reading of collectedAt as sampleCollectedAt (istFromLocalDateTime), compared against "now"
+        long seconds = java.time.Duration.between(instantOfSampleTime(collectedAt), clock.instant()).getSeconds();
         visitTestResult.setActualTatSeconds((int) Math.max(0L, Math.min(seconds, Integer.MAX_VALUE)));
     }
 
@@ -86,7 +94,8 @@ public class ReportService {
         return istFromInstant(visit.getVisitTime() != null ? visit.getVisitTime() : visit.getCreatedAt());
     }
 
-    private static String resolveSampleCollectedDateTime(VisitEntity visit) {
+    // public: the visit-list endpoint (PatientVisitSample) uses it too, so both show the same sampleCollectedAt
+    public static String resolveSampleCollectedDateTime(VisitEntity visit) {
         if (visit.getVisitSamples() == null) return null;
         return visit.getVisitSamples().stream()
                 .map(VisitSample::getCreatedAt)
