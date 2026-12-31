@@ -32,6 +32,14 @@
         {
           "name": "JWT_PUBLIC_KEY_LOCATION",
           "value": "classpath:keys/public_key.pem"
+        },
+        {
+          "name": "AWS_S3_BUCKET",
+          "value": "tiameds-lab-prod"
+        },
+        {
+          "name": "AWS_REGION",
+          "value": "ap-south-1"
         }
       ],
       "secrets": [
